@@ -107,4 +107,4 @@ time ./imgprocP
 ### Anhuar — Ryzen 5 2600X (Arch Linux)
 
 #### 6 Threads
-![Monitor Anhuar 6 threads](capturas/anhuar_6threads.png)
+![Monitor Anhuar 6 threads](./assets/anhuar/monitor_6.png)
