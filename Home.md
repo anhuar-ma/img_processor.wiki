@@ -134,7 +134,7 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 
 #### Alejandro — Apple M4
 
-![Monitor Alejandro 6 threads](./assets/alejandro/monitor_6.png)
+![Monitor Alejandro 6 threads](./assets/alejandro/monitor_6.jpg)
 
 
 ### 12 Threads
