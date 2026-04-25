@@ -107,7 +107,7 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 | Integrante | 6 Threads (s) | 12 Threads (s) | 18 Threads (s) | Mejor configuración |
 |---|:---:|:---:|:---:|---|
 | Anhuar | 2.117557 | 2.531264 | 2.670283 | 6 threads |
-| Manuel Eduardo | 21.23 | 19.29 | 19.01 | 18 threads |
+| Manuel Eduardo | 8.12 | 9.08 | 5.6 | 18 threads |
 | Javier | 1.544 | 1.918 | 1.904 | 6 threads |
 | Juan Daniel | 1.129 | 1.246 | 1.43 | 6 threads |
 | Alejandro | 1.503 | 1.120 | 1.205 | 12 threads |
@@ -121,8 +121,9 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 ![Monitor Anhuar 6 threads](./assets/anhuar/monitor_6.png)
 
 #### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+Windows muestra que se estan utilizando 7 subprocesos porque esta contando el hilo principal que se ocupa para ejecutar el programa
 
-![Monitor Manuel Eduardo 6 threads](./assets/cova/monitor_6.png)
+![Monitor Manuel Eduardo 6 threads](./assets/cova/monitor_6.jpg)
 
 #### Javier — Apple M2 Pro
 
@@ -143,6 +144,7 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 ![Monitor Anhuar 12 threads](./assets/anhuar/monitor_12.png)
 
 #### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+
 
 ![Monitor Manuel Eduardo 12 threads](./assets/cova/monitor_12.png)
 
@@ -165,6 +167,7 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 ![Monitor Anhuar 18 threads](./assets/anhuar/monitor_18.png)
 
 #### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+La razón por la que se observan menos subprocesos es que algunos hilos se liberan o finalizan conforme terminan su tarea, por lo que el sistema no siempre muestra al mismo tiempo la cantidad total solicitada.
 
 ![Monitor Manuel Eduardo 18 threads](./assets/cova/monitor_18.png)
 
