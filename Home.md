@@ -201,5 +201,3 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 
 ![Terminal Alejandro](./assets/alejandro/terminal.png)
 
-
-
