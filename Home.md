@@ -52,11 +52,6 @@ img_processor/
 
 ## Compilación
 
-### Secuencial
-
-```bash
-gcc -O2 main.c -o imgproc
-```
 
 ### Paralelo (macOS con gcc de Homebrew)
 
@@ -72,23 +67,40 @@ gcc -O2 -fopenmp main_pararell.c -o imgprocP
 
 ---
 
-## Uso
+## Ejecución
 
 ```bash
-./imgproc       # versión secuencial
 ./imgprocP      # versión paralela
 ```
 
-La imagen de entrada debe llamarse `sample.bmp` y estar en el mismo directorio. Los resultados se guardan en `./img/`.
+## Entrada
 
-Para medir el tiempo de ejecución:
+Este programa recibe 3 imagenes de entrada, las cuales deben llamarse `sample1.bmp`, `sample2.bmp`, `sample3.bmp` y estar en el mismo directorio que el archivo principal  `main_pararell.c`.
 
-```bash
-time ./imgproc
-time ./imgprocP
-```
+### Imagenes de entrada
 
----
+| sample1.bmp | sample2.bmp | sample3.bmp |
+|---|---|---|
+| ![sample1.bmp](./img/sample1.bmp) | ![sample2.bmp](./img/sample2.bmp) | ![sample3.bmp](./img/sample3.bmp) |
+
+## Salida 
+
+El programa crea como salida 6 imagenes por imagen recibida. Estas se guardan en el directorio `img/`.
+
+### Imagenes  de salida
+
+La columna de imagen original muestra las imagenes de entrada disponibles en el repositorio.
+
+| Original | Inversion horizontal color | Inversion horizontal gris | Inversion vertical color | Inversion vertical gris | Desenfoque color (k=16)| Desenfoque gris (k=16) |
+|---|---|---|---|---|---|---|
+| ![sample1.bmp](./img/sample1.bmp) | ![sample1_inverted](./img/sample1_inverted.bmp) | ![sample1_inverted_gris](./img/sample1_inverted_gris.bmp) | ![sample1_inverted_vt](./img/sample1_inverted_vt.bmp) | ![sample1_inverted_gris_vt](./img/sample1_inverted_gris_vt.bmp) | ![sample1_desenfoque](./img/sample1_desenfoque.bmp) | ![sample1_desenfoque_gris](./img/sample1_desenfoque_gris.bmp) |
+| ![sample2.bmp](./img/sample2.bmp) | ![sample2_inverted](./img/sample2_inverted.bmp) | ![sample2_inverted_gris](./img/sample2_inverted_gris.bmp) | ![sample2_inverted_vt](./img/sample2_inverted_vt.bmp) | ![sample2_inverted_gris_vt](./img/sample2_inverted_gris_vt.bmp) | ![sample2_desenfoque](./img/sample2_desenfoque.bmp) | ![sample2_desenfoque_gris](./img/sample2_desenfoque_gris.bmp) |
+| ![sample3.bmp](./img/sample3.bmp) | ![sample3_inverted](./img/sample3_inverted.bmp) | ![sample3_inverted_gris](./img/sample3_inverted_gris.bmp) | ![sample3_inverted_vt](./img/sample3_inverted_vt.bmp) | ![sample3_inverted_gris_vt](./img/sample3_inverted_gris_vt.bmp) | ![sample3_desenfoque](./img/sample3_desenfoque.bmp) | ![sample3_desenfoque_gris](./img/sample3_desenfoque_gris.bmp) |
+
+
+
+
+
 
 ## Resultados
 
@@ -189,34 +201,5 @@ time ./imgprocP
 
 ![Terminal Alejandro](./assets/alejandro/terminal.png)
 
-
-
-# Imagenes creadas por el codigo
-
-La columna de imagen original muestra las imagenes de entrada disponibles en el repositorio.
-
-| Nombre | Imagen |
-|---|---|
-| sample1.bmp | ![sample1.bmp](./img/sample1.bmp) |
-| sample1_desenfoque.bmp | ![sample1_desenfoque.bmp](./img/sample1_desenfoque.bmp) |
-| sample1_desenfoque_gris.bmp | ![sample1_desenfoque_gris.bmp](./img/sample1_desenfoque_gris.bmp) |
-| sample1_inverted.bmp | ![sample1_inverted.bmp](./img/sample1_inverted.bmp) |
-| sample1_inverted_gris.bmp | ![sample1_inverted_gris.bmp](./img/sample1_inverted_gris.bmp) |
-| sample1_inverted_gris_vt.bmp | ![sample1_inverted_gris_vt.bmp](./img/sample1_inverted_gris_vt.bmp) |
-| sample1_inverted_vt.bmp | ![sample1_inverted_vt.bmp](./img/sample1_inverted_vt.bmp) |
-| sample2.bmp | ![sample2.bmp](./img/sample2.bmp) |
-| sample2_desenfoque.bmp | ![sample2_desenfoque.bmp](./img/sample2_desenfoque.bmp) |
-| sample2_desenfoque_gris.bmp | ![sample2_desenfoque_gris.bmp](./img/sample2_desenfoque_gris.bmp) |
-| sample2_inverted.bmp | ![sample2_inverted.bmp](./img/sample2_inverted.bmp) |
-| sample2_inverted_gris.bmp | ![sample2_inverted_gris.bmp](./img/sample2_inverted_gris.bmp) |
-| sample2_inverted_gris_vt.bmp | ![sample2_inverted_gris_vt.bmp](./img/sample2_inverted_gris_vt.bmp) |
-| sample2_inverted_vt.bmp | ![sample2_inverted_vt.bmp](./img/sample2_inverted_vt.bmp) |
-| sample3.bmp | ![sample3.bmp](./img/sample3.bmp) |
-| sample3_desenfoque.bmp | ![sample3_desenfoque.bmp](./img/sample3_desenfoque.bmp) |
-| sample3_desenfoque_gris.bmp | ![sample3_desenfoque_gris.bmp](./img/sample3_desenfoque_gris.bmp) |
-| sample3_inverted.bmp | ![sample3_inverted.bmp](./img/sample3_inverted.bmp) |
-| sample3_inverted_gris.bmp | ![sample3_inverted_gris.bmp](./img/sample3_inverted_gris.bmp) |
-| sample3_inverted_gris_vt.bmp | ![sample3_inverted_gris_vt.bmp](./img/sample3_inverted_gris_vt.bmp) |
-| sample3_inverted_vt.bmp | ![sample3_inverted_vt.bmp](./img/sample3_inverted_vt.bmp) |
 
 
