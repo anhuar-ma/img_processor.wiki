@@ -103,8 +103,88 @@ time ./imgprocP
 ---
 
 ## Capturas del monitor de sistema
+### 6 Threads
+#### Anhuar — Ryzen 5 2600X (Arch Linux)
 
-### Anhuar — Ryzen 5 2600X (Arch Linux)
-
-#### 6 Threads
 ![Monitor Anhuar 6 threads](./assets/anhuar/monitor_6.png)
+
+#### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+
+![Monitor Manuel Eduardo 6 threads](./assets/cova/monitor_6.png)
+
+#### Javier — Apple M2 Pro
+
+![Monitor Javier 6 threads](./assets/javier/monitor_6.png)
+
+#### Juan Daniel — Apple M2
+
+![Monitor Juan Daniel 6 threads](./assets/daniel/monitor_6.png)
+
+#### Alejandro — Apple M4
+
+![Monitor Alejandro 6 threads](./assets/alejandro/monitor_6.png)
+
+
+### 12 Threads
+#### Anhuar — Ryzen 5 2600X (Arch Linux)
+
+![Monitor Anhuar 12 threads](./assets/anhuar/monitor_12.png)
+
+#### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+
+![Monitor Manuel Eduardo 12 threads](./assets/cova/monitor_12.png)
+
+#### Javier — Apple M2 Pro
+
+![Monitor Javier 12 threads](./assets/javier/monitor_12.png)
+
+#### Juan Daniel — Apple M2
+
+![Monitor Juan Daniel 12 threads](./assets/daniel/monitor_12.png)
+
+#### Alejandro — Apple M4
+
+![Monitor Alejandro 12 threads](./assets/alejandro/monitor_12.png)
+
+
+### 18 Threads
+#### Anhuar — Ryzen 5 2600X (Arch Linux)
+
+![Monitor Anhuar 18 threads](./assets/anhuar/monitor_18.png)
+
+#### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+
+![Monitor Manuel Eduardo 18 threads](./assets/cova/monitor_18.png)
+
+#### Javier — Apple M2 Pro
+
+![Monitor Javier 18 threads](./assets/javier/monitor_18.png)
+
+#### Juan Daniel — Apple M2
+
+![Monitor Juan Daniel 18 threads](./assets/daniel/monitor_18.png)
+
+#### Alejandro — Apple M4
+
+![Monitor Alejandro 18 threads](./assets/alejandro/monitor_18.png)
+
+## Capturas de tiempos en la terminal.
+#### Anhuar — Ryzen 5 2600X (Arch Linux)
+
+![Terminal Anhuar](./assets/anhuar/terminal.png)
+
+#### Manuel Eduardo — Intel i7 11ª Gen (Windows 11)
+
+![Terminal Manuel Eduardo](./assets/cova/terminal.png)
+
+#### Javier — Apple M2 Pro
+
+![Terminal Javier](./assets/javier/terminal.png)
+
+#### Juan Daniel — Apple M2
+
+![Terminal Juan Daniel](./assets/daniel/terminal.png)
+
+#### Alejandro — Apple M4
+
+![Terminal Alejandro](./assets/alejandro/terminal.png)
