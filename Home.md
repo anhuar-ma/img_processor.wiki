@@ -195,10 +195,28 @@ time ./imgprocP
 
 La columna de imagen original muestra las imagenes de entrada disponibles en el repositorio.
 
-| Original | Inversion horizontal color | Inversion horizontal gris | Inversion vertical color | Inversion vertical gris | Desenfoque color | Desenfoque gris |
-|---|---|---|---|---|---|---|
-| ![sample1.bmp](./img/sample1.bmp) | ![sample1_inverted](./img/sample1_inverted.bmp) | ![sample1_inverted_gris](./img/sample1_inverted_gris.bmp) | ![sample1_inverted_vt](./img/sample1_inverted_vt.bmp) | ![sample1_inverted_gris_vt](./img/sample1_inverted_gris_vt.bmp) | ![sample1_desenfoque](./img/sample1_desenfoque.bmp) | ![sample1_desenfoque_gris](./img/sample1_desenfoque_gris.bmp) |
-| ![sample2.bmp](./img/sample2.bmp) | ![sample2_inverted](./img/sample2_inverted.bmp) | ![sample2_inverted_gris](./img/sample2_inverted_gris.bmp) | ![sample2_inverted_vt](./img/sample2_inverted_vt.bmp) | ![sample2_inverted_gris_vt](./img/sample2_inverted_gris_vt.bmp) | ![sample2_desenfoque](./img/sample2_desenfoque.bmp) | ![sample2_desenfoque_gris](./img/sample2_desenfoque_gris.bmp) |
-| ![sample3.bmp](./img/sample3.bmp) | ![sample3_inverted](./img/sample3_inverted.bmp) | ![sample3_inverted_gris](./img/sample3_inverted_gris.bmp) | ![sample3_inverted_vt](./img/sample3_inverted_vt.bmp) | ![sample3_inverted_gris_vt](./img/sample3_inverted_gris_vt.bmp) | ![sample3_desenfoque](./img/sample3_desenfoque.bmp) | ![sample3_desenfoque_gris](./img/sample3_desenfoque_gris.bmp) |
+| Nombre | Imagen |
+|---|---|
+| sample1.bmp | ![sample1.bmp](./img/sample1.bmp) |
+| sample1_desenfoque.bmp | ![sample1_desenfoque.bmp](./img/sample1_desenfoque.bmp) |
+| sample1_desenfoque_gris.bmp | ![sample1_desenfoque_gris.bmp](./img/sample1_desenfoque_gris.bmp) |
+| sample1_inverted.bmp | ![sample1_inverted.bmp](./img/sample1_inverted.bmp) |
+| sample1_inverted_gris.bmp | ![sample1_inverted_gris.bmp](./img/sample1_inverted_gris.bmp) |
+| sample1_inverted_gris_vt.bmp | ![sample1_inverted_gris_vt.bmp](./img/sample1_inverted_gris_vt.bmp) |
+| sample1_inverted_vt.bmp | ![sample1_inverted_vt.bmp](./img/sample1_inverted_vt.bmp) |
+| sample2.bmp | ![sample2.bmp](./img/sample2.bmp) |
+| sample2_desenfoque.bmp | ![sample2_desenfoque.bmp](./img/sample2_desenfoque.bmp) |
+| sample2_desenfoque_gris.bmp | ![sample2_desenfoque_gris.bmp](./img/sample2_desenfoque_gris.bmp) |
+| sample2_inverted.bmp | ![sample2_inverted.bmp](./img/sample2_inverted.bmp) |
+| sample2_inverted_gris.bmp | ![sample2_inverted_gris.bmp](./img/sample2_inverted_gris.bmp) |
+| sample2_inverted_gris_vt.bmp | ![sample2_inverted_gris_vt.bmp](./img/sample2_inverted_gris_vt.bmp) |
+| sample2_inverted_vt.bmp | ![sample2_inverted_vt.bmp](./img/sample2_inverted_vt.bmp) |
+| sample3.bmp | ![sample3.bmp](./img/sample3.bmp) |
+| sample3_desenfoque.bmp | ![sample3_desenfoque.bmp](./img/sample3_desenfoque.bmp) |
+| sample3_desenfoque_gris.bmp | ![sample3_desenfoque_gris.bmp](./img/sample3_desenfoque_gris.bmp) |
+| sample3_inverted.bmp | ![sample3_inverted.bmp](./img/sample3_inverted.bmp) |
+| sample3_inverted_gris.bmp | ![sample3_inverted_gris.bmp](./img/sample3_inverted_gris.bmp) |
+| sample3_inverted_gris_vt.bmp | ![sample3_inverted_gris_vt.bmp](./img/sample3_inverted_gris_vt.bmp) |
+| sample3_inverted_vt.bmp | ![sample3_inverted_vt.bmp](./img/sample3_inverted_vt.bmp) |
 
 
