@@ -106,11 +106,11 @@ La columna de imagen original muestra las imagenes de entrada disponibles en el 
 
 | Integrante | 6 Threads (s) | 12 Threads (s) | 18 Threads (s) | Mejor configuración |
 |---|:---:|:---:|:---:|---|
-| Anhuar | 2.117557 | 2.531264 | 2.670283 | 6 |
+| Anhuar | 2.117557 | 2.531264 | 2.670283 | 6 threads |
 | Manuel Eduardo | 21.23 | 19.29 | 19.01 | 18 threads |
-| Javier | 35.10 | 36.10 | 36.20 | 6 threads |
-| Juan Daniel | 39.41 | 37.89 | 37.57 | 18 threads |
-| Alejandro | 22.34 | 21.45 | 22.43 | 12 threads |
+| Javier | 1.544 | 1.918 | 1.904 | 6 threads |
+| Juan Daniel | 1.129 | 1.246 | 1.43 | 6 threads |
+| Alejandro | 1.503 | 1.120 | 1.205 | 12 threads |
 
 ---
 
