@@ -118,3 +118,8 @@ La arquitectura completa permite separar responsabilidades de forma clara:
 - La comunicación entre ambos se realiza por línea de comandos y por la salida estándar.
 
 Con esta estructura, la aplicación mantiene una interfaz simple para el usuario y un núcleo de procesamiento independiente, escalable y fácil de documentar.
+
+# Video de explicación
+
+
+<video src="https://drive.google.com/uc?export=download&id=12ezyDlOGmsO8JeCbN7GijDZD0JyDX85u" controls width="640"></video>
