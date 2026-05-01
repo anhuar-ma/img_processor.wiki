@@ -120,6 +120,6 @@ La arquitectura completa permite separar responsabilidades de forma clara:
 Con esta estructura, la aplicación mantiene una interfaz simple para el usuario y un núcleo de procesamiento independiente, escalable y fácil de documentar.
 
 # Video de explicación
+Link: https://drive.google.com/file/d/12ezyDlOGmsO8JeCbN7GijDZD0JyDX85u/view?usp=sharing
 
 
-<video src="https://drive.google.com/uc?export=download&id=12ezyDlOGmsO8JeCbN7GijDZD0JyDX85u" controls width="640"></video>
