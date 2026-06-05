@@ -225,6 +225,196 @@ Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argu
 
 ---
 
+## Comparativa de costos: Sistema distribuido vs AWS
+
+### Metodología
+
+Como parte de la evaluación final, se realizó una comparación entre el costo de operar el sistema distribuido desarrollado por el equipo y el costo equivalente de ejecutar la misma carga de trabajo en infraestructura de AWS.
+
+La comparación se realizó considerando el escenario solicitado en el reto:
+
+- Operación durante 8 horas diarias.
+- 5 días por semana.
+- 52 semanas por año.
+
+Esto equivale a:
+
+```
+8 × 5 × 52 = 2080 horas por año
+```
+
+o aproximadamente 173 horas por mes.
+
+Para AWS se utilizó la herramienta AWS Pricing Calculator, mientras que para los sistemas locales se consideró el costo de adquisición del hardware y el costo anual de energía eléctrica.
+
+---
+
+### Configuración utilizada en AWS
+
+El sistema distribuido desarrollado utiliza un nodo maestro y cuatro nodos trabajadores ejecutando MPI. Para modelar esta arquitectura en la nube se utilizaron:
+
+- 1 instancia EC2 para el nodo maestro.
+- 4 instancias EC2 para los nodos trabajadores.
+- Instancias tipo `c7i.2xlarge`.
+- Sistema de archivos compartido Amazon EFS con 100 GB de almacenamiento.
+- Región: US East (N. Virginia).
+- Tiempo de uso: 173 horas por mes por instancia.
+
+Los costos obtenidos mediante AWS Pricing Calculator fueron:
+
+| Concepto | Costo |
+|-----------|-----------:|
+| Costo mensual | $338.80 USD |
+| Costo anual | $4,065.60 USD |
+
+Tomando un tipo de cambio aproximado de 19 MXN/USD:
+
+```
+4,065.60 × 19 = 77,246.40 MXN/año
+```
+
+---
+
+### Sistemas locales evaluados
+
+Para realizar una comparación justa se consideró la construcción de clústeres homogéneos formados por tres equipos del mismo modelo.
+
+#### Lenovo ThinkStation P3 Tiny
+
+**Características**
+
+- Intel Core i7-14700
+- 16 GB RAM
+- 512 GB SSD
+- NVIDIA T400
+
+**Costo por equipo**
+
+```
+$32,169 MXN
+```
+
+**Costo del clúster**
+
+```
+3 × 32,169 = 96,507 MXN
+```
+
+---
+
+#### Lanix Titan Mini
+
+**Características**
+
+- Intel Core i3-1215U
+- 16 GB RAM
+- 512 GB SSD
+
+**Costo por equipo**
+
+```
+$9,709 MXN
+```
+
+**Costo del clúster**
+
+```
+3 × 9,709 = 29,127 MXN
+```
+
+---
+
+#### Xtreme PC Gaming Dragonfly
+
+**Características**
+
+- AMD Ryzen 5 8500G
+- 32 GB RAM
+- 1 TB SSD
+
+**Costo por equipo**
+
+```
+$11,719 MXN
+```
+
+**Costo del clúster**
+
+```
+3 × 11,719 = 35,157 MXN
+```
+
+---
+
+### Consumo eléctrico
+
+Siguiendo los parámetros utilizados por la interfaz gráfica del proyecto, se consideró:
+
+- Potencia promedio por equipo: 250 W
+- Tarifa eléctrica: $0.20 USD/kWh
+- Operación anual: 2080 horas
+
+Consumo anual por equipo:
+
+```
+0.25 × 2080 = 520 kWh
+```
+
+Costo anual por equipo:
+
+```
+520 × 0.20 = 104 USD
+```
+
+Costo anual para tres equipos:
+
+```
+104 × 3 = 312 USD
+```
+
+Conversión a pesos mexicanos:
+
+```
+312 × 19 = 5,928 MXN/año
+```
+
+---
+
+### Comparación de costos
+
+| Plataforma | Inversión inicial (MXN) | Costo eléctrico anual (MXN) | Costo anual de operación (MXN) |
+|------------|-----------------------:|----------------------------:|-------------------------------:|
+| AWS | 0 | 0 | 77,246 |
+| Lenovo ThinkStation P3 Tiny (3 equipos) | 96,507 | 5,928 | 5,928 |
+| Lanix Titan Mini (3 equipos) | 29,127 | 5,928 | 5,928 |
+| Xtreme PC Gaming Dragonfly (3 equipos) | 35,157 | 5,928 | 5,928 |
+
+---
+
+### Comparación considerando el primer año
+
+La siguiente tabla considera tanto la inversión inicial del hardware como el costo energético anual.
+
+| Plataforma | Costo primer año (MXN) |
+|------------|----------------------:|
+| AWS | 77,246 |
+| Lenovo ThinkStation P3 Tiny | 102,435 |
+| Lanix Titan Mini | 35,055 |
+| Xtreme PC Gaming Dragonfly | 41,085 |
+
+---
+
+### Análisis
+
+AWS elimina la necesidad de adquirir hardware y proporciona escalabilidad inmediata. Sin embargo, para una carga de trabajo relativamente constante como la utilizada en este proyecto, el costo anual de operación en la nube resulta considerablemente superior al costo energético de operar un clúster local.
+
+La alternativa más económica en términos de adquisición es el clúster basado en equipos Lanix Titan Mini, mientras que la configuración Lenovo ThinkStation ofrece el mayor rendimiento potencial gracias al procesador Intel Core i7-14700 y la GPU dedicada NVIDIA T400.
+
+Por otra parte, AWS ofrece ventajas importantes en disponibilidad, mantenimiento, administración remota y escalabilidad bajo demanda, características que pueden justificar su costo en entornos empresariales o aplicaciones con requerimientos variables.
+
+En el contexto de este proyecto académico, los resultados muestran que un sistema distribuido construido con hardware comercial puede representar una alternativa económicamente viable para tareas de procesamiento paralelo de imágenes cuando la carga de trabajo es relativamente estable y predecible.
+
+
 ## Conclusiones
 
 El paso de OpenMP a MPI representa un cambio importante, de paralelismo implícito dentro de una máquina a comunicación explícita entre procesos independientes. La elección del modelo maestro/trabajador con distribución dinámica resolvió el problema de desbalance de carga entre transformaciones de diferente peso computacional. La combinación de Tailscale para la red, una carpeta compartida para los datos y un script wrapper para la compatibilidad multi-arquitectura permitió montar el clúster sin infraestructura de red especializada. La interfaz gráfica evolucionó de una herramienta de prueba local a un panel de control que muestra el estado del clúster, métricas de rendimiento y una comparativa económica que contextualiza la viabilidad del sistema distribuido frente a alternativas en la nube.
