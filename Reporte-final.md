@@ -245,13 +245,13 @@ Esto equivale a:
 
 o aproximadamente 173 horas por mes.
 
-Para AWS se utilizó la herramienta AWS Pricing Calculator, mientras que para los sistemas locales se consideró el costo de adquisición del hardware y el costo anual de energía eléctrica.
+Para AWS se utilizó AWS Pricing Calculator, mientras que para los sistemas locales se consideró el costo de adquisición del hardware y el costo anual estimado de energía eléctrica.
 
 ---
 
 ### Configuración utilizada en AWS
 
-El sistema distribuido desarrollado utiliza un nodo maestro y cuatro nodos trabajadores ejecutando MPI. Para modelar esta arquitectura en la nube se utilizaron:
+El sistema distribuido desarrollado utiliza un nodo maestro y cuatro nodos trabajadores ejecutando MPI. Para modelar esta arquitectura en AWS se utilizaron los siguientes recursos:
 
 - 1 instancia EC2 para el nodo maestro.
 - 4 instancias EC2 para los nodos trabajadores.
@@ -272,6 +272,8 @@ Tomando un tipo de cambio aproximado de 19 MXN/USD:
 ```
 4,065.60 × 19 = 77,246.40 MXN/año
 ```
+
+Por lo tanto, el costo anual estimado de ejecutar el sistema distribuido en AWS es de aproximadamente **$77,246 MXN**.
 
 ---
 
@@ -346,15 +348,25 @@ $11,719 MXN
 
 ---
 
-### Consumo eléctrico
+### Estimación de consumo eléctrico
 
-Siguiendo los parámetros utilizados por la interfaz gráfica del proyecto, se consideró:
+A diferencia de una estimación uniforme de 250 W para todos los equipos, se utilizó una aproximación basada en las características de cada plataforma.
 
-- Potencia promedio por equipo: 250 W
-- Tarifa eléctrica: $0.20 USD/kWh
-- Operación anual: 2080 horas
+Se consideró:
 
-Consumo anual por equipo:
+- Operación anual: 2080 horas.
+- Tarifa eléctrica: $0.20 USD/kWh.
+- Tipo de cambio: 19 MXN/USD.
+
+#### Lenovo ThinkStation P3 Tiny
+
+Potencia estimada:
+
+```
+250 W
+```
+
+Consumo anual:
 
 ```
 0.25 × 2080 = 520 kWh
@@ -366,13 +378,13 @@ Costo anual por equipo:
 520 × 0.20 = 104 USD
 ```
 
-Costo anual para tres equipos:
+Costo anual del clúster:
 
 ```
 104 × 3 = 312 USD
 ```
 
-Conversión a pesos mexicanos:
+Conversión:
 
 ```
 312 × 19 = 5,928 MXN/año
@@ -380,14 +392,82 @@ Conversión a pesos mexicanos:
 
 ---
 
-### Comparación de costos
+#### Lanix Titan Mini
 
-| Plataforma | Inversión inicial (MXN) | Costo eléctrico anual (MXN) | Costo anual de operación (MXN) |
-|------------|-----------------------:|----------------------------:|-------------------------------:|
-| AWS | 0 | 0 | 77,246 |
-| Lenovo ThinkStation P3 Tiny (3 equipos) | 96,507 | 5,928 | 5,928 |
-| Lanix Titan Mini (3 equipos) | 29,127 | 5,928 | 5,928 |
-| Xtreme PC Gaming Dragonfly (3 equipos) | 35,157 | 5,928 | 5,928 |
+Potencia estimada:
+
+```
+50 W
+```
+
+Consumo anual:
+
+```
+0.05 × 2080 = 104 kWh
+```
+
+Costo anual por equipo:
+
+```
+104 × 0.20 = 20.8 USD
+```
+
+Costo anual del clúster:
+
+```
+20.8 × 3 = 62.4 USD
+```
+
+Conversión:
+
+```
+62.4 × 19 = 1,186 MXN/año
+```
+
+---
+
+#### Xtreme PC Gaming Dragonfly
+
+Potencia estimada:
+
+```
+100 W
+```
+
+Consumo anual:
+
+```
+0.10 × 2080 = 208 kWh
+```
+
+Costo anual por equipo:
+
+```
+208 × 0.20 = 41.6 USD
+```
+
+Costo anual del clúster:
+
+```
+41.6 × 3 = 124.8 USD
+```
+
+Conversión:
+
+```
+124.8 × 19 = 2,371 MXN/año
+```
+
+---
+
+### Comparación de costos de operación
+
+| Plataforma | Inversión inicial (MXN) | Costo eléctrico anual (MXN) |
+|------------|-----------------------:|----------------------------:|
+| AWS | 0 | 77,246 |
+| Lenovo ThinkStation P3 Tiny (3 equipos) | 96,507 | 5,928 |
+| Lanix Titan Mini (3 equipos) | 29,127 | 1,186 |
+| Xtreme PC Gaming Dragonfly (3 equipos) | 35,157 | 2,371 |
 
 ---
 
@@ -399,21 +479,18 @@ La siguiente tabla considera tanto la inversión inicial del hardware como el co
 |------------|----------------------:|
 | AWS | 77,246 |
 | Lenovo ThinkStation P3 Tiny | 102,435 |
-| Lanix Titan Mini | 35,055 |
-| Xtreme PC Gaming Dragonfly | 41,085 |
+| Lanix Titan Mini | 30,313 |
+| Xtreme PC Gaming Dragonfly | 37,528 |
 
 ---
 
 ### Análisis
 
-AWS elimina la necesidad de adquirir hardware y proporciona escalabilidad inmediata. Sin embargo, para una carga de trabajo relativamente constante como la utilizada en este proyecto, el costo anual de operación en la nube resulta considerablemente superior al costo energético de operar un clúster local.
+Los resultados muestran que AWS elimina la necesidad de adquirir hardware y proporciona una infraestructura altamente escalable. Sin embargo, para una carga de trabajo relativamente constante como la utilizada en este proyecto, el costo anual de operación en la nube resulta significativamente mayor que el costo energético de operar un sistema distribuido local.
 
-La alternativa más económica en términos de adquisición es el clúster basado en equipos Lanix Titan Mini, mientras que la configuración Lenovo ThinkStation ofrece el mayor rendimiento potencial gracias al procesador Intel Core i7-14700 y la GPU dedicada NVIDIA T400.
+La alternativa con menor costo total durante el primer año es el clúster basado en equipos Lanix Titan Mini, seguido por la configuración Xtreme PC Gaming Dragonfly. Por otro lado, la configuración Lenovo ThinkStation P3 Tiny representa la opción con mayor capacidad de procesamiento, aunque también implica la inversión inicial más elevada.
 
-Por otra parte, AWS ofrece ventajas importantes en disponibilidad, mantenimiento, administración remota y escalabilidad bajo demanda, características que pueden justificar su costo en entornos empresariales o aplicaciones con requerimientos variables.
-
-En el contexto de este proyecto académico, los resultados muestran que un sistema distribuido construido con hardware comercial puede representar una alternativa económicamente viable para tareas de procesamiento paralelo de imágenes cuando la carga de trabajo es relativamente estable y predecible.
-
+Desde una perspectiva académica y para cargas de trabajo predecibles, los resultados sugieren que un sistema distribuido construido con hardware comercial puede ser una alternativa económicamente viable frente a soluciones en la nube. Sin embargo, AWS continúa ofreciendo ventajas importantes en disponibilidad, mantenimiento, administración remota y escalabilidad bajo demanda, características que pueden justificar su costo en entornos empresariales.
 
 ## Conclusiones
 
