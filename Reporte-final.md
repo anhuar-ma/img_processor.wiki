@@ -370,7 +370,64 @@ A nivel de la interfaz gráfica (`gui.py`), al terminar el procesamiento de form
 
 ## Resultados
 
-> ⚠️ *Pendiente de completar con los tiempos de ejecución y métricas de throughput obtenidos durante las pruebas del sistema distribuido.*
+Estos fueron nuestros resultados procesando 250 imagines con 6 transformaciones usando un valor de 55 como kernel de desenfoque tanto en gris como a color.
+
+![](./assets/resultados/results)
+
+Logs:
+
+```
+MPI image processing log
+Started: 2026-06-07 20:44:58
+Finished: 2026-06-07 20:48:33
+Elapsed: 178.1415 s
+Source machinefile: /mirror/img_processor/machinefile
+Active machinefile: /mirror/img_processor/machinefile
+Active hosts: 5
+  - ub0 slots=6 (tasks=1436)
+  - ub2 slots=8 (tasks=13)
+  - ub3 slots=4 (tasks=12)
+  - ub4 slots=8 (tasks=35)
+  - ub5 slots=4 (tasks=4)
+Transforms: vg, vc, hg, hc, dg, dc
+Kernel dg: 55
+Kernel dc: 55
+Return code: 0
+
+-- Task distribution --
+Tasks per rank:
+  - Rank 0: 0 tasks (host: localhost)
+  - Rank 1: 266 tasks (host: ub0)
+  - Rank 2: 270 tasks (host: ub0)
+  - Rank 3: 322 tasks (host: ub0)
+  - Rank 4: 303 tasks (host: ub0)
+  - Rank 5: 275 tasks (host: ub0)
+  - Rank 6: 2 tasks (host: ub2)
+  - Rank 7: 1 tasks (host: ub2)
+  - Rank 8: 2 tasks (host: ub2)
+  - Rank 9: 1 tasks (host: ub2)
+  - Rank 10: 2 tasks (host: ub2)
+  - Rank 11: 1 tasks (host: ub2)
+  - Rank 12: 2 tasks (host: ub2)
+  - Rank 13: 2 tasks (host: ub2)
+  - Rank 14: 3 tasks (host: ub3)
+  - Rank 15: 3 tasks (host: ub3)
+  - Rank 16: 3 tasks (host: ub3)
+  - Rank 17: 3 tasks (host: ub3)
+  - Rank 18: 4 tasks (host: ub4)
+  - Rank 19: 4 tasks (host: ub4)
+  - Rank 20: 4 tasks (host: ub4)
+  - Rank 21: 4 tasks (host: ub4)
+  - Rank 22: 4 tasks (host: ub4)
+  - Rank 23: 6 tasks (host: ub4)
+  - Rank 24: 4 tasks (host: ub4)
+  - Rank 25: 5 tasks (host: ub4)
+  - Rank 26: 1 tasks (host: ub5)
+  - Rank 27: 1 tasks (host: ub5)
+  - Rank 28: 1 tasks (host: ub5)
+  - Rank 29: 1 tasks (host: ub5)
+```
+
 
 ---
 
