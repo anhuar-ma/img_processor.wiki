@@ -128,6 +128,16 @@ ub5 slots=4
 
 Los slots de cada nodo se definieron en función de los cores asignados a cada VM, dejando un margen para no saturar el sistema operativo huésped.
 
+#### Generación dinámica con `create_machinefile.sh`
+
+Para evitar que MPI intente conectarse a nodos apagados (lo cual causaría errores o bloqueos temporales en la ejecución), el archivo `machinefile` se genera de forma dinámica justo antes de comenzar el procesamiento. Esto se logra mediante el script `create_machinefile.sh` (a veces referido como `machinefile.sh`), el cual es invocado automáticamente por la interfaz gráfica (`gui.py`).
+
+El flujo de creación es el siguiente:
+1. El sistema utiliza un archivo base llamado `machinefile_all`, que contiene el inventario maestro de todos los nodos posibles y sus slots correspondientes.
+2. El script en bash procesa este archivo y evalúa la disponibilidad de cada nodo en la red (a través de Tailscale).
+3. Solo los nodos que están encendidos y responden exitosamente se filtran y se escriben en el archivo final `machinefile`.
+4. El script emite como salida (en formato JSON) la lista resultante. Esto permite a la interfaz gráfica actualizar el panel de "Computadoras del clúster", informando al usuario exactamente con qué equipos contará en esa corrida antes de invocar a `mpirun`.
+
 ### Soporte multi-arquitectura con `execute.sh`
 
 El clúster mezcla dos arquitecturas: los nodos ub2, ub4 y ub5 corren sobre procesadores ARM (Apple M2, M2 Pro y M4), mientras que ub0 y ub3 usan x86_64. Para que `mpirun` pueda usar el mismo punto de entrada en todos los nodos, se desarrolló el wrapper `execute.sh`, que detecta en tiempo de ejecución la arquitectura del nodo y lanza el binario correspondiente:
@@ -193,7 +203,9 @@ La interfaz gráfica se desarrolló en Python con `tkinter` y `tkinterdnd2`, man
 
 **Panel del clúster.** Al iniciarse, la GUI lee el `machinefile` y muestra la lista de nodos disponibles con sus slots, permitiendo verificar qué máquinas están conectadas antes de ejecutar.
 
-**Métricas de rendimiento en tiempo real.** Durante y después del procesamiento la interfaz muestra rendimiento en bytes por segundo en notación científica, ETA estimado, barra de progreso y porcentaje de avance.
+**Estimación de tiempo dinámica (ETA) basada en historial.** A diferencia de una barra de progreso tradicional que espera confirmaciones constantes de C, la interfaz utiliza un algoritmo de estimación predictivo. Divide el tamaño total en bytes del lote actual entre la velocidad de procesamiento (Throughput en B/s) registrada en la ejecución anterior. Esto actualiza la barra de progreso de forma fluida sin generar sobrecarga de mensajes IPC entre el clúster y la interfaz.
+
+**Métricas de rendimiento.** Durante y después del procesamiento la interfaz muestra rendimiento en bytes por segundo en notación científica y porcentaje de avance.
 
 **Comparativa de costos.** La interfaz calcula y muestra el costo anual estimado de operar el sistema local vs AWS, basado en consumo eléctrico (250 W, tarifa $0.20 USD/kWh) y 2,080 horas de operación al año.
 
@@ -248,10 +260,13 @@ chmod +x execute.sh
 │   └── inv_vt.h              # Inversión vertical
 ├── img_to_process/           # Imágenes de entrada (50 por nodo)
 ├── img/                      # Imágenes procesadas de salida
+├── logs/                     # Directorio en donde se guardan los logs
 ├── main_pararell.c           # Procesador distribuido con MPI
 ├── execute.sh                # Wrapper multi-arquitectura
 ├── machinefile               # Lista de nodos y slots del clúster
+├── machinefile_all           # Lista de nodos y slots que el cluster podria llegar a tener 
 ├── create_slave.sh           # Script de configuración de nodos trabajadores
+├── create_machinefile.sh     # Script de creacion del machinefile
 ├── mpi_hello.c               # Programa de prueba de conectividad MPI
 ├── imgprocP_linux_arm        # Binario compilado para ARM (aarch64)
 ├── imgprocP_linux_x86        # Binario compilado para x86_64
@@ -282,6 +297,74 @@ mpirun --hostfile machinefile ./execute.sh --transforms vg vc hg hc dg dc --kern
 ```
 
 Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argumentos: el programa las detecta automáticamente.
+
+### Registro de ejecución (Logs)
+
+Al finalizar cada ejecución, el nodo maestro (a través del código en C `main_pararell.c`) genera de forma automática un archivo de bitácora detallado dentro del directorio `logs/`, nombrado según la fecha y hora de finalización (ej. `run_YYYYMMDD_HHMMSS.log`). Estos archivos son fundamentales para la auditoría, análisis de rendimiento y verificación del balanceo de carga.
+
+El contenido de cada log se estructura en las siguientes secciones:
+
+1. **Metadatos y tiempos:** Fecha y hora exacta de inicio y fin de la ejecución, así como el tiempo total transcurrido medido por el nodo maestro utilizando el reloj de alta resolución `MPI_Wtime()`. Este cálculo refleja el tiempo "wall-clock" (tiempo real de extremo a extremo, incluyendo I/O y red).
+2. **Configuración del clúster:** Detalla la ruta del archivo `machinefile` utilizado y presenta un resumen de los hosts activos, mostrando cuántos "slots" aportó cada uno y el número total de tareas que ese host físico completó exitosamente.
+3. **Parámetros del trabajo:** Documenta qué transformaciones se solicitaron y qué tamaños de kernel (`dg` y `dc`) se configuraron para los desenfoques.
+4. **Distribución de carga (Task distribution):** Un desglose exacto de la cantidad de tareas procesadas por cada proceso individual de MPI (Rank 0, Rank 1, etc.). Esta sección es la evidencia directa del balanceo de carga dinámico bajo demanda, ilustrando cómo los procesos (ranks) alojados en nodos más rápidos asumen más trabajo que los alojados en máquinas más lentas.
+5. **Resumen de tareas individuales (Task summary):** Un registro línea por línea de cada operación completada por los trabajadores. Incluye el ID de la tarea, el rank y hostname que la procesó, la ruta de la imagen original, el tipo de transformación aplicada, el archivo de destino y el tiempo exacto en segundos que demoró esa tarea aislada.
+6. **Capturas de consola (Stderr):** Almacena cualquier mensaje impreso en la salida de advertencias y errores que pudieran haber ocurrido durante la corrida, facilitando el debugeo.
+
+Ejemplo:
+
+```
+MPI image processing log
+Started: 2026-06-09 01:50:43
+Finished: 2026-06-09 01:51:33
+Elapsed (from the execution to all the images being completed): 43.6809 s
+Source machinefile: /mirror/img_processor/machinefile
+Active machinefile: /mirror/img_processor/machinefile
+Active hosts: 2
+  - ub0 slots=6 (tasks=5)
+  - ub2 slots=8 (tasks=6)
+Transforms: vg
+Kernel dg: 16
+Kernel dc: 16
+Return code: 0
+
+-- Task distribution --
+Tasks per rank:
+  - Rank 0: 0 tasks (host: ub0)
+  - Rank 1: 1 tasks (host: ub0)
+  - Rank 2: 1 tasks (host: ub0)
+  - Rank 3: 1 tasks (host: ub0)
+  - Rank 4: 1 tasks (host: ub0)
+  - Rank 5: 1 tasks (host: ub0)
+  - Rank 6: 1 tasks (host: ub2)
+  - Rank 7: 1 tasks (host: ub2)
+  - Rank 8: 1 tasks (host: ub2)
+  - Rank 9: 0 tasks (host: ub2)
+  - Rank 10: 1 tasks (host: ub2)
+  - Rank 11: 0 tasks (host: ub2)
+  - Rank 12: 1 tasks (host: ub2)
+  - Rank 13: 1 tasks (host: ub2)
+
+-- Task summary --
+TASK:id=7 rank=1 host=omarchyDesktop image=/mirror/img_processor/img_small/sample95.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample95_vg.bmp elapsed=0.1138
+TASK:id=6 rank=2 host=omarchyDesktop image=/mirror/img_processor/img_small/sample94.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample94_vg.bmp elapsed=0.1432
+TASK:id=9 rank=4 host=omarchyDesktop image=/mirror/img_processor/img_small/sample97.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample97_vg.bmp elapsed=0.1596
+TASK:id=8 rank=3 host=omarchyDesktop image=/mirror/img_processor/img_small/sample96.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample96_vg.bmp elapsed=0.1721
+TASK:id=10 rank=5 host=omarchyDesktop image=/mirror/img_processor/img_small/sample98.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample98_vg.bmp elapsed=0.1856
+TASK:id=1 rank=13 host=cruzazul image=/mirror/img_processor/img_small/sample9.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample9_vg.bmp elapsed=39.4225
+TASK:id=5 rank=12 host=cruzazul image=/mirror/img_processor/img_small/sample93.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample93_vg.bmp elapsed=41.3369
+TASK:id=3 rank=8 host=cruzazul image=/mirror/img_processor/img_small/sample91.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample91_vg.bmp elapsed=43.5910
+TASK:id=4 rank=10 host=cruzazul image=/mirror/img_processor/img_small/sample92.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample92_vg.bmp elapsed=45.1719
+TASK:id=11 rank=7 host=cruzazul image=/mirror/img_processor/img_small/sample99.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample99_vg.bmp elapsed=45.7201
+TASK:id=2 rank=6 host=cruzazul image=/mirror/img_processor/img_small/sample90.bmp transform=vg kernel=0 output=/mirror/img_processor/img/sample90_vg.bmp elapsed=45.7371
+SUMMARY:tasks=11 ranks=14 images=11
+
+
+-- Stderr --
+
+```
+
+A nivel de la interfaz gráfica (`gui.py`), al terminar el procesamiento de forma exitosa, la ruta absoluta del log más reciente se guarda en memoria y en consola, lo que permite al usuario o administrador del clúster acudir rápidamente al archivo para revisión.
 
 ---
 
