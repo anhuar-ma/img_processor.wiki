@@ -2,7 +2,7 @@
 
 ## Descripción general
 
-Este documento describe la implementación final del sistema distribuido de procesamiento de imágenes desarrollado como entregable final de la materia TC3003. El sistema toma como base el procesador de imágenes construido en la evaluación intermedia —que usaba OpenMP para paralelismo en memoria compartida dentro de una sola máquina— y lo escala a una red de cinco computadoras que trabajan en conjunto para procesar hasta 600 imágenes en formato BMP de gran formato, aplicando las seis transformaciones disponibles de forma distribuida.
+Este documento describe la implementación final del sistema distribuido de procesamiento de imágenes desarrollado como entregable final de la materia TC3003. El sistema toma como base el procesador de imágenes construido en la evaluación intermedia —que usaba OpenMP para paralelismo en memoria compartida dentro de una sola máquina— y lo escala a una red de cinco computadoras que trabajan en conjunto para procesar hasta 250 imágenes en formato BMP de gran formato, aplicando las seis transformaciones disponibles de forma distribuida.
 
 El cambio central respecto a la entrega anterior es la sustitución de OpenMP por **MPI (MPICH)** como mecanismo de paralelismo. Mientras que OpenMP reparte trabajo entre los núcleos de un mismo procesador, MPI permite distribuir tareas entre procesos que corren en máquinas físicamente distintas, cada una con su propia memoria y sistema operativo.
 
@@ -10,7 +10,7 @@ El cambio central respecto a la entrega anterior es la sustitución de OpenMP po
 
 ## Nodos del clúster
 
-El clúster está formado por cinco nodos. Uno de ellos actúa como maestro (ub0) y los cuatro restantes como trabajadores. Todos los nodos trabajadores corren Ubuntu sobre máquinas virtuales alojadas en los equipos físicos de cada integrante.
+El clúster está formado por cinco nodos. Uno de ellos actúa como maestro (ub0) y los cuatro restantes como trabajadores. Los nodos ub2, ub4 y ub5 corren en maquinas virtuales con Ubuntu, mientras que ub0 (el nodo maestro) corren directamene en hardware sin ninguna capa de virtualización. 
 
 | Nodo | Integrante | IP Tailscale | Sistema operativo (VM) | Procesador | RAM (VM) | Cores (VM) | Slots MPI |
 |------|------------|:------------:|------------------------|------------|:--------:|:----------:|:---------:|
@@ -22,7 +22,6 @@ El clúster está formado por cinco nodos. Uno de ellos actúa como maestro (ub0
 
 **Total de slots disponibles: 30**
 
-El nodo maestro (ub0) es la única máquina que corre directamente sobre el hardware sin capa de virtualización. Los nodos ub2, ub4 y ub5 son máquinas virtuales corriendo sobre Macs con procesadores ARM, lo que introdujo el requerimiento de compilar el procesador para dos arquitecturas distintas.
 
 ---
 
@@ -126,7 +125,7 @@ ub4 slots=8
 ub5 slots=4
 ```
 
-Los slots de cada nodo se definieron en función de los cores asignados a cada VM, dejando un margen para no saturar el sistema operativo huésped.
+Los slots de cada nodo se definieron en función de los cores asignados a cada VM.
 
 #### Generación dinámica con `create_machinefile.sh`
 
@@ -170,10 +169,6 @@ La nueva versión construye una tabla donde cada celda almacena la suma acumulad
 
 Para la variante a color se construyen tres tablas (una por canal B, G, R). Para la variante en escala de grises se construye una sola tabla sobre el valor de gris calculado con la fórmula ponderada `(21R + 72G + 7B) / 100`.
 
-### Capacidad ampliada
-
-El número máximo de imágenes por ejecución pasó de 10 a **600**. Si no se pasan imágenes por línea de comandos, el programa escanea automáticamente el directorio `img_to_process/` y carga todos los archivos `.bmp` que encuentre, ordenados alfabéticamente para garantizar un procesamiento reproducible.
-
 ---
 
 ## Transformaciones implementadas
@@ -182,14 +177,14 @@ Cada imagen procesada genera seis archivos de salida identificados por su sufijo
 
 | Sufijo | Transformación |
 |--------|---------------|
-| `_gris` | Escala de grises |
 | `_hc` | Espejo horizontal a color |
 | `_vc` | Espejo vertical a color |
 | `_hg` | Espejo horizontal en escala de grises |
 | `_vg` | Espejo vertical en escala de grises |
-| `_dc` | Desenfoque a color (kernel 55–155) |
+| `_dc` | Desenfoque a color |
+| `_dg` | Desenfoque gris |
 
-Ejemplo: `foto.bmp` → `foto_gris.bmp`, `foto_hc.bmp`, `foto_vc.bmp`, `foto_hg.bmp`, `foto_vg.bmp`, `foto_dc.bmp`
+Ejemplo: `foto.bmp` → `foto_dc.bmp`, `foto_hc.bmp`, `foto_vc.bmp`, `foto_hg.bmp`, `foto_vg.bmp`, `foto_dc.bmp`
 
 ---
 
@@ -199,7 +194,7 @@ La interfaz gráfica se desarrolló en Python con `tkinter` y `tkinterdnd2`, man
 
 ### Capacidades de la versión final
 
-**Carga de imágenes por carpeta.** Además del drag and drop de archivos individuales, la interfaz incorpora un botón para seleccionar una carpeta completa. Al hacerlo, carga automáticamente todos los archivos `.bmp` que contenga, hasta el límite de 600.
+**Carga de imágenes por carpeta.** Además del drag and drop de archivos individuales, la interfaz incorpora un botón para seleccionar una carpeta completa. Al hacerlo, carga automáticamente todos los archivos `.bmp` que contenga, hasta el límite de 250.
 
 **Panel del clúster.** Al iniciarse, la GUI lee el `machinefile` y muestra la lista de nodos disponibles con sus slots, permitiendo verificar qué máquinas están conectadas antes de ejecutar.
 
@@ -207,9 +202,9 @@ La interfaz gráfica se desarrolló en Python con `tkinter` y `tkinterdnd2`, man
 
 **Métricas de rendimiento.** Durante y después del procesamiento la interfaz muestra rendimiento en bytes por segundo en notación científica y porcentaje de avance.
 
-**Comparativa de costos.** La interfaz calcula y muestra el costo anual estimado de operar el sistema local vs AWS, basado en consumo eléctrico (250 W, tarifa $0.20 USD/kWh) y 2,080 horas de operación al año.
+**Comparativa de costos.** La interfaz calcula y muestra el costo anual estimado de operar el sistema local vs AWS, basado en consumo eléctrico, tomando en cuenta 2,080 horas de operación al año.
 
-**Carpetas de entrada y salida visibles.** Dos campos muestran permanentemente la ruta de las imágenes de entrada y la carpeta de resultados (`/mirror/img_processor/img`).
+**Carpetas de entrada y salida visibles.** Dos campos muestran la ruta de las imágenes de entrada y la carpeta de salida (`/mirror/img_processor/img`).
 
 ### Construcción del comando MPI
 
@@ -281,7 +276,17 @@ chmod +x execute.sh
 ### Verificar conectividad del clúster
 
 ```bash
-mpirun --hostfile machinefile mpi_hello.c
+mpirun --hostfile machinefile hostname
+```
+
+### Compilar main_pararell.c dependiendo de tu arquitectura
+
+```bash
+# En máquina ARM 
+mpicc -O2 main_pararell.c -o imgprocP_linux_arm
+
+# En máquina x86_64 
+mpicc -O2 main_pararell.c -o imgprocP_linux_x86
 ```
 
 ### Desde la interfaz gráfica
@@ -293,7 +298,7 @@ python gui.py
 ### Desde terminal (sin GUI)
 
 ```bash
-mpirun --hostfile machinefile ./execute.sh --transforms vg vc hg hc dg dc --kernel-dc 55
+mpirun --hostfile machinefile ./execute.sh --transforms vg vc hg hc dg dc --kernel-dc 55 --kernel-dg 55
 ```
 
 Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argumentos: el programa las detecta automáticamente.
@@ -534,4 +539,8 @@ La alternativa con menor costo total durante el primer año es el clúster Lanix
 
 ## Conclusiones
 
-El paso de OpenMP a MPI representa un cambio conceptual importante: de paralelismo implícito dentro de una máquina a comunicación explícita entre procesos independientes en red. La elección del modelo maestro/trabajador con distribución dinámica resolvió el problema de desbalance de carga entre transformaciones de diferente peso computacional. La combinación de Tailscale para la red, NFS para la carpeta compartida y un script wrapper para la compatibilidad multi-arquitectura permitió montar el clúster sin infraestructura de red especializada. La interfaz gráfica evolucionó de una herramienta de prueba local a un panel de control que muestra el estado del clúster, métricas de rendimiento en tiempo real y una comparativa económica que contextualiza la viabilidad del sistema distribuido frente a alternativas en la nube.
+El proyecto culminó con éxito la transición de un sistema de procesamiento de imágenes paralelo en memoria compartida (OpenMP) a una arquitectura distribuida robusta y funcional sobre MPI. Este cambio representó un salto conceptual significativo, pasando de un paralelismo implícito a una comunicación explícita entre procesos independientes en red. La implementación del modelo maestro/trabajador con distribución dinámica de tareas fue clave para resolver el desbalance de carga inherente a las diferentes complejidades computacionales de las transformaciones, asegurando que los nodos más rápidos del clúster heterogéneo aportaran más trabajo.
+
+La infraestructura, montada sin necesidad de hardware de red especializado, demostró la viabilidad de combinar herramientas modernas como Tailscale para la conectividad VPN, NFS para el almacenamiento compartido y un script wrapper para dar soporte a un entorno multi-arquitectura (x86_64 y ARM). La interfaz gráfica evolucionó de una simple herramienta de prueba a un panel de control integral, capaz de gestionar la ejecución, monitorear el estado del clúster y presentar métricas de rendimiento y costos en tiempo real.
+
+El análisis económico revela una disyuntiva clara: mientras que el clúster local, especialmente en sus configuraciones más económicas, presenta un costo total de propiedad significativamente menor a largo plazo, su rendimiento está intrínsecamente limitado por la latencia de la red. El uso de Tailscale, aunque facilita enormemente la conectividad, introduce una capa de VPN que no puede competir con la red de muy baja latencia y alto ancho de banda de un proveedor como AWS. Por lo tanto, AWS se posiciona como una opción superior cuando el tiempo de ejecución es el factor crítico y el costo recurrente es secundario. En contraste, para cargas de trabajo constantes y predecibles donde el costo operativo es prioritario, un clúster local bien configurado sigue siendo una alternativa económicamente más sostenible.
