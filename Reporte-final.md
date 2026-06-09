@@ -434,6 +434,9 @@ Tasks per rank:
 ```
 
 
+
+<img width="1600" height="900" alt="WhatsApp Image 2026-06-09 at 11 39 09" src="https://github.com/user-attachments/assets/849e4b14-ab4e-474e-adce-4dc5107a8c7f" />
+
 ---
 
 ## Comparativa de costos: Sistema distribuido vs AWS
