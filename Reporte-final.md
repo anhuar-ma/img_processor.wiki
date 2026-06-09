@@ -2,15 +2,33 @@
 
 ## Descripción general
 
-Este documento describe la implementación final del sistema distribuido de procesamiento de imágenes desarrollado como entregable final de la materia TC3003. El sistema toma como base el procesador de imágenes construido en la evaluación intermedia —que usaba OpenMP para paralelismo en memoria compartida dentro de una sola máquina— y lo escala a una red de computadoras que trabajan en conjunto para procesar hasta 600 imágenes en formato BMP de gran formato, aplicando las seis transformaciones disponibles de forma distribuida.
+Este documento describe la implementación final del sistema distribuido de procesamiento de imágenes desarrollado como entregable final de la materia TC3003. El sistema toma como base el procesador de imágenes construido en la evaluación intermedia —que usaba OpenMP para paralelismo en memoria compartida dentro de una sola máquina— y lo escala a una red de cinco computadoras que trabajan en conjunto para procesar hasta 600 imágenes en formato BMP de gran formato, aplicando las seis transformaciones disponibles de forma distribuida.
 
 El cambio central respecto a la entrega anterior es la sustitución de OpenMP por **MPI (MPICH)** como mecanismo de paralelismo. Mientras que OpenMP reparte trabajo entre los núcleos de un mismo procesador, MPI permite distribuir tareas entre procesos que corren en máquinas físicamente distintas, cada una con su propia memoria y sistema operativo.
 
 ---
 
+## Nodos del clúster
+
+El clúster está formado por cinco nodos. Uno de ellos actúa como maestro (ub0) y los cuatro restantes como trabajadores. Todos los nodos trabajadores corren Ubuntu sobre máquinas virtuales alojadas en los equipos físicos de cada integrante.
+
+| Nodo | Integrante | IP Tailscale | Sistema operativo (VM) | Procesador | RAM (VM) | Cores (VM) | Slots MPI |
+|------|------------|:------------:|------------------------|------------|:--------:|:----------:|:---------:|
+| ub0 | Anhuar | 100.67.54.127 | Arch Linux | AMD Ryzen 5 2600X (12c @ 3.60 GHz) | 16 GB | 12 | 6 |
+| ub2 | Juan Daniel | 100.115.241.42 | Ubuntu 26.04 LTS | Apple M2 (8c) — VM sobre macOS Sonoma | 6 GB | 8 | 8 |
+| ub3 | Manuel Eduardo | 100.118.232.35 | Ubuntu | Intel Core i7-11370H @ 3.30 GHz | 8 GB | 4 | 4 |
+| ub4 | Javier | 100.84.75.91 | Ubuntu | Apple M2 Pro (12c @ 3.5 GHz) — VM sobre macOS Tahoe | 12 GB | 8 | 8 |
+| ub5 | Alejandro | 100.115.37.99 | Ubuntu 26.04 LTS | Apple M4 (10c) — VM sobre macOS Sequoia | 8 GB | 4 | 4 |
+
+**Total de slots disponibles: 30**
+
+El nodo maestro (ub0) es la única máquina que corre directamente sobre el hardware sin capa de virtualización. Los nodos ub2, ub4 y ub5 son máquinas virtuales corriendo sobre Macs con procesadores ARM, lo que introdujo el requerimiento de compilar el procesador para dos arquitecturas distintas.
+
+---
+
 ## Arquitectura del sistema
 
-El sistema sigue el modelo **maestro/trabajador** (*master/worker*). Uno de los procesos MPI (rank 0) actúa como maestro: no procesa imágenes directamente, sino que administra una cola de tareas y las reparte bajo demanda entre los demás procesos (trabajadores). Cada trabajador solicita una tarea, la ejecuta y vuelve a pedir otra hasta que el maestro le indica que no hay más trabajo.
+El sistema sigue el modelo **maestro/trabajador** (*master/worker*). El proceso MPI con rank 0 actúa como maestro: no procesa imágenes directamente, sino que administra una cola de tareas y las reparte bajo demanda entre los demás procesos (trabajadores). Cada trabajador solicita una tarea, la ejecuta y vuelve a pedir otra hasta que el maestro le indica que no hay más trabajo.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -35,7 +53,7 @@ El sistema sigue el modelo **maestro/trabajador** (*master/worker*). Uno de los 
                          │
                          ▼
               /mirror/img_processor/img/
-              (carpeta compartida de salida)
+              (carpeta compartida de salida — NFS)
 ```
 
 ### Protocolo de comunicación
@@ -56,7 +74,7 @@ Enviar únicamente índices enteros en lugar de datos de imagen tiene dos ventaj
 
 La red entre máquinas se construyó con **Tailscale**, una VPN de malla que asigna a cada nodo una IP estable dentro de una red privada virtual. Esto evitó la necesidad de configurar reenvío de puertos o redes locales complejas y permitió que las máquinas virtuales en diferentes equipos físicos se comunicaran como si estuvieran en la misma red local.
 
-MPI se configuró explícitamente para usar la interfaz de Tailscale (`tailscale0`) y evitar que seleccionara interfaces de red incorrectas. Esto se refleja en el comando que construye la GUI:
+MPI se configuró explícitamente para usar la interfaz de Tailscale (`tailscale0`) y evitar que seleccionara interfaces de red incorrectas:
 
 ```
 mpirun --prtemca oob_tcp_if_include tailscale0
@@ -66,17 +84,53 @@ mpirun --prtemca oob_tcp_if_include tailscale0
        ./execute.sh ...
 ```
 
-### Carpeta compartida `/mirror/`
+Cada nodo tiene configuradas en su `/etc/hosts` las entradas correspondientes a todos los demás nodos del clúster, usando sus IPs de Tailscale:
 
-Todos los nodos del clúster acceden a una carpeta compartida montada en `/mirror/`. Esta carpeta contiene los binarios del procesador, las imágenes de entrada en `img_to_process/` y el directorio de salida `img/`. Que todos los nodos lean y escriban en el mismo lugar garantiza que las imágenes procesadas queden centralizadas independientemente de qué nodo ejecutó cada tarea.
+```
+100.67.54.127   ub0    # Maestro (Arch Linux — Anhuar)
+100.115.241.42  ub2    # Trabajador (Ubuntu VM — Juan Daniel)
+100.118.232.35  ub3    # Trabajador (Ubuntu VM — Manuel)
+100.84.75.91    ub4    # Trabajador (Ubuntu VM — Javier)
+100.115.37.99   ub5    # Trabajador (Ubuntu VM — Alejandro)
+```
+
+### Carpeta compartida `/mirror/` — NFS
+
+Todos los nodos acceden a una carpeta compartida montada en `/mirror/` mediante **NFS** (Network File System). El nodo maestro (ub0) exporta esta carpeta y los nodos trabajadores la montan al iniciar. La carpeta contiene los binarios del procesador, las imágenes de entrada en `img_to_process/` y el directorio de salida `img/`.
+
+El proceso de configuración en cada nodo trabajador nuevo se automatizó con el script `create_slave.sh`, que realiza los siguientes pasos:
+
+1. Instala las dependencias: `openmpi-bin`, `openmpi-common`, `libopenmpi-dev` y `nfs-common`
+2. Instala y registra Tailscale en el nodo
+3. Crea el usuario `mpiu` con UID fijo `1500` (igual que en el maestro, para que NFS respete permisos)
+4. Crea el directorio `/mirror` y monta el NFS del maestro:
+```bash
+mount -t nfs ub0:/mirror /mirror
+```
+5. Hace el montaje permanente agregando la siguiente línea a `/etc/fstab`:
+```
+ub0:/mirror  /mirror  nfs  defaults  0  0
+```
+
+Que todos los nodos lean y escriban en el mismo lugar garantiza que las imágenes procesadas queden centralizadas independientemente de qué nodo ejecutó cada tarea.
 
 ### Archivo `machinefile`
 
-El archivo `machinefile` lista los nodos disponibles en el clúster y el número de slots (procesos) que cada uno puede ejecutar. La GUI lo lee al iniciarse para mostrar el estado del clúster y determinar cuántos procesos lanzar con `mpirun`.
+El archivo `machinefile` lista los nodos activos y el número de procesos MPI que cada uno puede ejecutar simultáneamente (slots). La GUI lo lee al iniciarse para mostrar el estado del clúster y determinar cuántos procesos lanzar con `mpirun`.
+
+```
+ub0 slots=6
+ub2 slots=8
+ub3 slots=4
+ub4 slots=8
+ub5 slots=4
+```
+
+Los slots de cada nodo se definieron en función de los cores asignados a cada VM, dejando un margen para no saturar el sistema operativo huésped.
 
 ### Soporte multi-arquitectura con `execute.sh`
 
-El clúster mezcla máquinas con arquitecturas distintas. Para que `mpirun` pueda usar el mismo punto de entrada en todos los nodos, se desarrolló el wrapper `execute.sh`, que detecta en tiempo de ejecución si el nodo es `aarch64` (ARM) o `x86_64` y lanza el binario correspondiente:
+El clúster mezcla dos arquitecturas: los nodos ub2, ub4 y ub5 corren sobre procesadores ARM (Apple M2, M2 Pro y M4), mientras que ub0 y ub3 usan x86_64. Para que `mpirun` pueda usar el mismo punto de entrada en todos los nodos, se desarrolló el wrapper `execute.sh`, que detecta en tiempo de ejecución la arquitectura del nodo y lanza el binario correspondiente:
 
 ```bash
 if [ "$ARCH" = "aarch64" ]; then
@@ -86,7 +140,7 @@ elif [ "$ARCH" = "x86_64" ]; then
 fi
 ```
 
-Esto implica que el código C debe compilarse dos veces, una por arquitectura, y ambos binarios deben estar disponibles en la ruta compartida.
+Esto implica que el código C debe compilarse dos veces, una por arquitectura, y ambos binarios deben estar disponibles en la ruta compartida `/mirror/img_processor/`.
 
 ---
 
@@ -102,7 +156,7 @@ La razón de elegir distribución dinámica en lugar de repartir imágenes de fo
 
 La función de desenfoque se reescribió para usar **tablas de suma prefija** (*summed-area tables* o *integral images*). En la versión anterior el desenfoque calculaba la media de cada vecindad con un doble bucle de `O(k²)` operaciones por píxel, haciendo que kernels grandes fueran muy lentos.
 
-La nueva versión construye una tabla donde cada celda almacena la suma acumulada de todos los píxeles desde el origen hasta esa posición. Con esa tabla, el promedio de cualquier rectángulo se obtiene con exactamente cuatro accesos y tres operaciones aritméticas, independientemente del tamaño del kernel. El costo total pasa de `O(W × H × k²)` a `O(W × H)`, lo que representa una mejora significativa para imágenes grandes y kernels amplios.
+La nueva versión construye una tabla donde cada celda almacena la suma acumulada de todos los píxeles desde el origen hasta esa posición. Con esa tabla, el promedio de cualquier rectángulo se obtiene con exactamente cuatro accesos y tres operaciones aritméticas, independientemente del tamaño del kernel. El costo total pasa de `O(W × H × k²)` a `O(W × H)`, lo que representa una mejora significativa para imágenes grandes y kernels amplios como los requeridos en este proyecto (kernel 55–155).
 
 Para la variante a color se construyen tres tablas (una por canal B, G, R). Para la variante en escala de grises se construye una sola tabla sobre el valor de gris calculado con la fórmula ponderada `(21R + 72G + 7B) / 100`.
 
@@ -112,29 +166,40 @@ El número máximo de imágenes por ejecución pasó de 10 a **600**. Si no se p
 
 ---
 
+## Transformaciones implementadas
+
+Cada imagen procesada genera seis archivos de salida identificados por su sufijo:
+
+| Sufijo | Transformación |
+|--------|---------------|
+| `_gris` | Escala de grises |
+| `_hc` | Espejo horizontal a color |
+| `_vc` | Espejo vertical a color |
+| `_hg` | Espejo horizontal en escala de grises |
+| `_vg` | Espejo vertical en escala de grises |
+| `_dc` | Desenfoque a color (kernel 55–155) |
+
+Ejemplo: `foto.bmp` → `foto_gris.bmp`, `foto_hc.bmp`, `foto_vc.bmp`, `foto_hg.bmp`, `foto_vg.bmp`, `foto_dc.bmp`
+
+---
+
 ## Interfaz gráfica — versión final
 
 La interfaz gráfica se desarrolló en Python con `tkinter` y `tkinterdnd2`, manteniendo el estilo visual de la entrega intermedia pero con funcionalidades considerablemente ampliadas.
 
-### Nuevas capacidades respecto a la versión intermedia
+### Capacidades de la versión final
 
 **Carga de imágenes por carpeta.** Además del drag and drop de archivos individuales, la interfaz incorpora un botón para seleccionar una carpeta completa. Al hacerlo, carga automáticamente todos los archivos `.bmp` que contenga, hasta el límite de 600.
 
-**Panel del clúster.** Al iniciarse, la GUI lee el `machinefile` y muestra la lista de nodos disponibles con sus slots. Esto permite al usuario verificar qué máquinas están configuradas antes de ejecutar.
+**Panel del clúster.** Al iniciarse, la GUI lee el `machinefile` y muestra la lista de nodos disponibles con sus slots, permitiendo verificar qué máquinas están conectadas antes de ejecutar.
 
-**Métricas de rendimiento en tiempo real.** Durante y después del procesamiento la interfaz muestra:
-- Rendimiento en bytes por segundo (notación científica)
-- ETA estimado basado en el throughput medido
-- Barra de progreso que avanza mientras transcurre el tiempo estimado
-- Porcentaje de progreso total
+**Métricas de rendimiento en tiempo real.** Durante y después del procesamiento la interfaz muestra rendimiento en bytes por segundo en notación científica, ETA estimado, barra de progreso y porcentaje de avance.
 
-**Comparativa de costos.** La interfaz calcula y muestra tres valores económicos: el costo anual estimado de operar el sistema local (basado en consumo eléctrico de 250 W, tarifa de $0.20 USD/kWh y 2080 horas de operación al año), el costo equivalente en AWS (a $0.35 USD/hora), y la diferencia entre ambos. Esto da contexto económico al sistema distribuido propuesto.
+**Comparativa de costos.** La interfaz calcula y muestra el costo anual estimado de operar el sistema local vs AWS, basado en consumo eléctrico (250 W, tarifa $0.20 USD/kWh) y 2,080 horas de operación al año.
 
-**Carpetas de entrada y salida visibles.** Dos campos muestran permanentemente la ruta de donde provienen las imágenes y dónde se guardarán los resultados (`/mirror/img_processor/img`).
+**Carpetas de entrada y salida visibles.** Dos campos muestran permanentemente la ruta de las imágenes de entrada y la carpeta de resultados (`/mirror/img_processor/img`).
 
 ### Construcción del comando MPI
-
-Cuando el usuario presiona Ejecutar, la GUI construye el comando completo:
 
 ```python
 cmd = [
@@ -147,7 +212,7 @@ cmd = [
 ] + self.images + ["--transforms"] + selected + kernels
 ```
 
-El número de procesos lo determina la suma de slots del `machinefile`, aunque puede sobreescribirse con la variable de entorno `MPI_NP`. El proceso se lanza en un hilo secundario con `threading.Thread` para que la interfaz permanezca responsiva durante el procesamiento.
+El proceso se lanza en un hilo secundario con `threading.Thread` para que la interfaz permanezca responsiva durante el procesamiento.
 
 ---
 
@@ -156,14 +221,14 @@ El número de procesos lo determina la suma de slots del `machinefile`, aunque p
 Como el clúster mezcla arquitecturas, se requieren dos compilaciones:
 
 ```bash
-# En máquina ARM (aarch64)
+# En máquina ARM (aarch64) — nodos ub2, ub4, ub5
 mpicc -O2 main_pararell.c -o imgprocP_linux_arm
 
-# En máquina x86_64
+# En máquina x86_64 — nodos ub0, ub3
 mpicc -O2 main_pararell.c -o imgprocP_linux_x86
 ```
 
-Ambos binarios deben copiarse a `/mirror/img_processor/` para que `execute.sh` los encuentre. El script wrapper también debe tener permisos de ejecución:
+Ambos binarios deben copiarse a `/mirror/img_processor/`. El wrapper también debe tener permisos de ejecución:
 
 ```bash
 chmod +x execute.sh
@@ -174,23 +239,24 @@ chmod +x execute.sh
 ## Estructura del proyecto
 
 ```
-img_processor/
+/mirror/img_processor/
 ├── functions/
-│   ├── bmp_utils.h         # Lectura, escritura y utilidades BMP
-│   ├── desenfoque.h        # Desenfoque con summed-area tables
-│   ├── gris.h              # Conversión a escala de grises
-│   ├── inv_hz.h            # Inversión horizontal
-│   └── inv_vt.h            # Inversión vertical
-├── assets/
-│   └── logos/
-│       └── tec_logo.png    # Logo del Tec para la GUI
-├── img_to_process/         # Imágenes de entrada (leídas por el C)
-├── img/                    # Imágenes procesadas de salida
-├── main_pararell.c         # Procesador distribuido con MPI
-├── execute.sh              # Wrapper multi-arquitectura
-├── machinefile             # Lista de nodos y slots del clúster
-├── gui.py                  # Interfaz gráfica
-└── mpi_hello.c             # Programa de prueba de conectividad MPI
+│   ├── bmp_utils.h           # Lectura, escritura y utilidades BMP
+│   ├── desenfoque.h          # Desenfoque con summed-area tables
+│   ├── gris.h                # Conversión a escala de grises
+│   ├── inv_hz.h              # Inversión horizontal
+│   └── inv_vt.h              # Inversión vertical
+├── img_to_process/           # Imágenes de entrada (50 por nodo)
+├── img/                      # Imágenes procesadas de salida
+├── main_pararell.c           # Procesador distribuido con MPI
+├── execute.sh                # Wrapper multi-arquitectura
+├── machinefile               # Lista de nodos y slots del clúster
+├── create_slave.sh           # Script de configuración de nodos trabajadores
+├── mpi_hello.c               # Programa de prueba de conectividad MPI
+├── imgprocP_linux_arm        # Binario compilado para ARM (aarch64)
+├── imgprocP_linux_x86        # Binario compilado para x86_64
+└── gui/
+    └── gui.py                # Interfaz gráfica
 ```
 
 ---
@@ -212,7 +278,7 @@ python gui.py
 ### Desde terminal (sin GUI)
 
 ```bash
-mpirun --hostfile machinefile ./execute.sh --transforms vg vc hg hc dg dc --kernel-dg 16 --kernel-dc 16
+mpirun --hostfile machinefile ./execute.sh --transforms vg vc hg hc dg dc --kernel-dc 55
 ```
 
 Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argumentos: el programa las detecta automáticamente.
@@ -221,7 +287,7 @@ Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argu
 
 ## Resultados
 
-> Falta obtener los resultados
+> ⚠️ *Pendiente de completar con los tiempos de ejecución y métricas de throughput obtenidos durante las pruebas del sistema distribuido.*
 
 ---
 
@@ -229,269 +295,103 @@ Si las imágenes están en `img_to_process/`, no es necesario pasarlas como argu
 
 ### Metodología
 
-Como parte de la evaluación final, se realizó una comparación entre el costo de operar el sistema distribuido desarrollado por el equipo y el costo equivalente de ejecutar la misma carga de trabajo en infraestructura de AWS.
+La comparación se realizó considerando el escenario definido en el reto: operación durante 8 horas diarias, 5 días por semana, 52 semanas al año, lo que equivale a **2,080 horas por año**.
 
-La comparación se realizó considerando el escenario solicitado en el reto:
-
-- Operación durante 8 horas diarias.
-- 5 días por semana.
-- 52 semanas por año.
-
-Esto equivale a:
-
-```
-8 × 5 × 52 = 2080 horas por año
-```
-
-o aproximadamente 173 horas por mes.
-
-Para AWS se utilizó AWS Pricing Calculator, mientras que para los sistemas locales se consideró el costo de adquisición del hardware y el costo anual estimado de energía eléctrica.
+Para AWS se utilizó AWS Pricing Calculator. Para los sistemas locales se consideró el costo de adquisición del hardware y el costo anual estimado de energía eléctrica.
 
 ---
 
 ### Configuración utilizada en AWS
 
-El sistema distribuido desarrollado utiliza un nodo maestro y cuatro nodos trabajadores ejecutando MPI. Para modelar esta arquitectura en AWS se utilizaron los siguientes recursos:
+Para modelar una arquitectura equivalente al clúster desarrollado se utilizaron los siguientes recursos:
 
-- 1 instancia EC2 para el nodo maestro.
-- 4 instancias EC2 para los nodos trabajadores.
-- Instancias tipo `c7i.2xlarge`.
-- Sistema de archivos compartido Amazon EFS con 100 GB de almacenamiento.
-- Región: US East (N. Virginia).
-- Tiempo de uso: 173 horas por mes por instancia.
-
-Los costos obtenidos mediante AWS Pricing Calculator fueron:
+- 1 instancia EC2 para el nodo maestro + 4 instancias para trabajadores
+- Tipo de instancia: `c7i.2xlarge`
+- Sistema de archivos compartido: Amazon EFS con 100 GB
+- Región: US East (N. Virginia)
+- Tiempo de uso: 173 horas por mes por instancia
 
 | Concepto | Costo |
-|-----------|-----------:|
+|---|---:|
 | Costo mensual | $338.80 USD |
 | Costo anual | $4,065.60 USD |
-
-Tomando un tipo de cambio aproximado de 19 MXN/USD:
-
-```
-4,065.60 × 19 = 77,246.40 MXN/año
-```
-
-Por lo tanto, el costo anual estimado de ejecutar el sistema distribuido en AWS es de aproximadamente **$77,246 MXN**.
+| Costo anual (MXN, TC $19) | $77,246 MXN |
 
 ---
 
 ### Sistemas locales evaluados
 
-Para realizar una comparación justa se consideró la construcción de clústeres homogéneos formados por tres equipos del mismo modelo.
+Para la comparación se consideró construir clústeres homogéneos de tres equipos del mismo modelo, según los equipos de referencia indicados en el reto.
 
 #### Lenovo ThinkStation P3 Tiny
 
-**Características**
+| Especificación | Detalle |
+|---|---|
+| Procesador | Intel Core i7-14700 |
+| RAM | 16 GB |
+| Almacenamiento | 512 GB SSD |
+| GPU | NVIDIA T400 |
+| Precio por equipo | $32,169 MXN |
+| **Costo del clúster (×3)** | **$96,507 MXN** |
 
-- Intel Core i7-14700
-- 16 GB RAM
-- 512 GB SSD
-- NVIDIA T400
-
-**Costo por equipo**
-
-```
-$32,169 MXN
-```
-
-**Costo del clúster**
-
-```
-3 × 32,169 = 96,507 MXN
-```
+Consumo estimado: 250 W — Costo eléctrico anual del clúster: **$5,928 MXN**
 
 ---
 
 #### Lanix Titan Mini
 
-**Características**
+| Especificación | Detalle |
+|---|---|
+| Procesador | Intel Core i3-1215U |
+| RAM | 16 GB |
+| Almacenamiento | 512 GB SSD |
+| Precio por equipo | $9,709 MXN |
+| **Costo del clúster (×3)** | **$29,127 MXN** |
 
-- Intel Core i3-1215U
-- 16 GB RAM
-- 512 GB SSD
-
-**Costo por equipo**
-
-```
-$9,709 MXN
-```
-
-**Costo del clúster**
-
-```
-3 × 9,709 = 29,127 MXN
-```
+Consumo estimado: 50 W — Costo eléctrico anual del clúster: **$1,186 MXN**
 
 ---
 
 #### Xtreme PC Gaming Dragonfly
 
-**Características**
+| Especificación | Detalle |
+|---|---|
+| Procesador | AMD Ryzen 5 8500G |
+| RAM | 32 GB |
+| Almacenamiento | 1 TB SSD |
+| Precio por equipo | $11,719 MXN |
+| **Costo del clúster (×3)** | **$35,157 MXN** |
 
-- AMD Ryzen 5 8500G
-- 32 GB RAM
-- 1 TB SSD
-
-**Costo por equipo**
-
-```
-$11,719 MXN
-```
-
-**Costo del clúster**
-
-```
-3 × 11,719 = 35,157 MXN
-```
-
----
-
-### Estimación de consumo eléctrico
-
-A diferencia de una estimación uniforme de 250 W para todos los equipos, se utilizó una aproximación basada en las características de cada plataforma.
-
-Se consideró:
-
-- Operación anual: 2080 horas.
-- Tarifa eléctrica: $0.20 USD/kWh.
-- Tipo de cambio: 19 MXN/USD.
-
-#### Lenovo ThinkStation P3 Tiny
-
-Potencia estimada:
-
-```
-250 W
-```
-
-Consumo anual:
-
-```
-0.25 × 2080 = 520 kWh
-```
-
-Costo anual por equipo:
-
-```
-520 × 0.20 = 104 USD
-```
-
-Costo anual del clúster:
-
-```
-104 × 3 = 312 USD
-```
-
-Conversión:
-
-```
-312 × 19 = 5,928 MXN/año
-```
-
----
-
-#### Lanix Titan Mini
-
-Potencia estimada:
-
-```
-50 W
-```
-
-Consumo anual:
-
-```
-0.05 × 2080 = 104 kWh
-```
-
-Costo anual por equipo:
-
-```
-104 × 0.20 = 20.8 USD
-```
-
-Costo anual del clúster:
-
-```
-20.8 × 3 = 62.4 USD
-```
-
-Conversión:
-
-```
-62.4 × 19 = 1,186 MXN/año
-```
-
----
-
-#### Xtreme PC Gaming Dragonfly
-
-Potencia estimada:
-
-```
-100 W
-```
-
-Consumo anual:
-
-```
-0.10 × 2080 = 208 kWh
-```
-
-Costo anual por equipo:
-
-```
-208 × 0.20 = 41.6 USD
-```
-
-Costo anual del clúster:
-
-```
-41.6 × 3 = 124.8 USD
-```
-
-Conversión:
-
-```
-124.8 × 19 = 2,371 MXN/año
-```
+Consumo estimado: 100 W — Costo eléctrico anual del clúster: **$2,371 MXN**
 
 ---
 
 ### Comparación de costos de operación
 
 | Plataforma | Inversión inicial (MXN) | Costo eléctrico anual (MXN) |
-|------------|-----------------------:|----------------------------:|
-| AWS | 0 | 77,246 |
-| Lenovo ThinkStation P3 Tiny (3 equipos) | 96,507 | 5,928 |
-| Lanix Titan Mini (3 equipos) | 29,127 | 1,186 |
-| Xtreme PC Gaming Dragonfly (3 equipos) | 35,157 | 2,371 |
+|---|---:|---:|
+| AWS | $0 | $77,246 |
+| Lenovo ThinkStation P3 Tiny (×3) | $96,507 | $5,928 |
+| Lanix Titan Mini (×3) | $29,127 | $1,186 |
+| Xtreme PC Gaming Dragonfly (×3) | $35,157 | $2,371 |
 
----
-
-### Comparación considerando el primer año
-
-La siguiente tabla considera tanto la inversión inicial del hardware como el costo energético anual.
+### Costo total en el primer año (hardware + electricidad)
 
 | Plataforma | Costo primer año (MXN) |
-|------------|----------------------:|
-| AWS | 77,246 |
-| Lenovo ThinkStation P3 Tiny | 102,435 |
-| Lanix Titan Mini | 30,313 |
-| Xtreme PC Gaming Dragonfly | 37,528 |
-
----
+|---|---:|
+| AWS | $77,246 |
+| Lenovo ThinkStation P3 Tiny (×3) | $102,435 |
+| Lanix Titan Mini (×3) | $30,313 |
+| Xtreme PC Gaming Dragonfly (×3) | $37,528 |
 
 ### Análisis
 
-Los resultados muestran que AWS elimina la necesidad de adquirir hardware y proporciona una infraestructura altamente escalable. Sin embargo, para una carga de trabajo relativamente constante como la utilizada en este proyecto, el costo anual de operación en la nube resulta significativamente mayor que el costo energético de operar un sistema distribuido local.
+AWS elimina la necesidad de adquirir hardware y proporciona infraestructura escalable, pero para una carga de trabajo constante como la de este proyecto, el costo anual de operación en la nube resulta significativamente mayor que el costo energético de operar un sistema local.
 
-La alternativa con menor costo total durante el primer año es el clúster basado en equipos Lanix Titan Mini, seguido por la configuración Xtreme PC Gaming Dragonfly. Por otro lado, la configuración Lenovo ThinkStation P3 Tiny representa la opción con mayor capacidad de procesamiento, aunque también implica la inversión inicial más elevada.
+La alternativa con menor costo total durante el primer año es el clúster Lanix Titan Mini, seguido por la configuración Xtreme. La Lenovo ThinkStation ofrece mayor capacidad de procesamiento pero implica la inversión inicial más alta. AWS sigue siendo la opción más conveniente cuando la carga de trabajo es variable, temporal o requiere escalabilidad inmediata.
 
-Desde una perspectiva académica y para cargas de trabajo predecibles, los resultados sugieren que un sistema distribuido construido con hardware comercial puede ser una alternativa económicamente viable frente a soluciones en la nube. Sin embargo, AWS continúa ofreciendo ventajas importantes en disponibilidad, mantenimiento, administración remota y escalabilidad bajo demanda, características que pueden justificar su costo en entornos empresariales.
+---
 
 ## Conclusiones
 
-El paso de OpenMP a MPI representa un cambio importante, de paralelismo implícito dentro de una máquina a comunicación explícita entre procesos independientes. La elección del modelo maestro/trabajador con distribución dinámica resolvió el problema de desbalance de carga entre transformaciones de diferente peso computacional. La combinación de Tailscale para la red, una carpeta compartida para los datos y un script wrapper para la compatibilidad multi-arquitectura permitió montar el clúster sin infraestructura de red especializada. La interfaz gráfica evolucionó de una herramienta de prueba local a un panel de control que muestra el estado del clúster, métricas de rendimiento y una comparativa económica que contextualiza la viabilidad del sistema distribuido frente a alternativas en la nube.
+El paso de OpenMP a MPI representa un cambio conceptual importante: de paralelismo implícito dentro de una máquina a comunicación explícita entre procesos independientes en red. La elección del modelo maestro/trabajador con distribución dinámica resolvió el problema de desbalance de carga entre transformaciones de diferente peso computacional. La combinación de Tailscale para la red, NFS para la carpeta compartida y un script wrapper para la compatibilidad multi-arquitectura permitió montar el clúster sin infraestructura de red especializada. La interfaz gráfica evolucionó de una herramienta de prueba local a un panel de control que muestra el estado del clúster, métricas de rendimiento en tiempo real y una comparativa económica que contextualiza la viabilidad del sistema distribuido frente a alternativas en la nube.
