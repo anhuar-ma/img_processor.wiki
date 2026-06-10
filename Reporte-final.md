@@ -434,8 +434,69 @@ Tasks per rank:
 ```
 
 
+## Resultados durante la presentacion
 
-<img width="1600" height="900" alt="WhatsApp Image 2026-06-09 at 11 39 09" src="https://github.com/user-attachments/assets/849e4b14-ab4e-474e-adce-4dc5107a8c7f" />
+Estos fueron nuestros resultados procesando 200 imagines con 6 transformaciones usando un valor de 16 como kernel de desenfoque tanto en gris como a color.
+
+![](./assets/resultados/results_presentation.jpeg)
+
+Log
+
+```
+MPI image processing log
+tmux
+Started: 2026-06-09 11:04:41
+Finished: 2026-06-09 11:15:52
+Elapsed: 668.3998 s
+Source machinefile: /mirror/img_processor/machinefile
+Active machinefile: /mirror/img_processor/machinefile
+Active hosts: 5
+  - ub0 slots=6 (tasks=1144)
+  - ub2 slots=8 (tasks=8)
+  - ub3 slots=4 (tasks=9)
+  - ub4 slots=8 (tasks=8)
+  - ub5 slots=4 (tasks=31)
+Transforms: vg, vc, hg, hc, dg, dc
+Kernel dg: 16
+Kernel dc: 16
+Return code: 0
+
+-- Task distribution --
+Tasks per rank:
+  - Rank 0: 0 tasks (host: ub0)
+  - Rank 1: 241 tasks (host: ub0)
+  - Rank 2: 254 tasks (host: ub0)
+  - Rank 3: 206 tasks (host: ub0)
+  - Rank 4: 222 tasks (host: ub0)
+  - Rank 5: 221 tasks (host: ub0)
+  - Rank 6: 1 tasks (host: ub2)
+  - Rank 7: 1 tasks (host: ub2)
+  - Rank 8: 1 tasks (host: ub2)
+  - Rank 9: 1 tasks (host: ub2)
+  - Rank 10: 1 tasks (host: ub2)
+  - Rank 11: 1 tasks (host: ub2)
+  - Rank 12: 1 tasks (host: ub2)
+  - Rank 13: 1 tasks (host: ub2)
+  - Rank 14: 2 tasks (host: ub3)
+  - Rank 15: 2 tasks (host: ub3)
+  - Rank 16: 2 tasks (host: ub3)
+  - Rank 17: 3 tasks (host: ub3)
+  - Rank 18: 1 tasks (host: ub4)
+  - Rank 19: 1 tasks (host: ub4)
+  - Rank 20: 1 tasks (host: ub4)
+  - Rank 21: 1 tasks (host: ub4)
+  - Rank 22: 1 tasks (host: ub4)
+  - Rank 23: 1 tasks (host: ub4)
+  - Rank 24: 1 tasks (host: ub4)
+  - Rank 25: 1 tasks (host: ub4)
+  - Rank 26: 7 tasks (host: ub5)
+  - Rank 27: 7 tasks (host: ub5)
+  - Rank 28: 9 tasks (host: ub5)
+  - Rank 29: 8 tasks (host: ub5)
+
+
+```
+
 
 ---
 
